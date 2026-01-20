@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Sentora - Voice journaling and emotional tracking" />
+    <meta name="theme-color" content="#2563eb" />
+    <link rel="manifest" href="/public/manifest.json" />
+    <title>EchoMind - Voice Journal</title>
+    <link rel="stylesheet" href="/public/css/styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  </head>
+  <body>
+    <!-- Header -->
+    <header class="header">
+      <div class="header-content">
+        <div class="logo">
+          <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44L2 22V4.5A2.5 2.5 0 0 1 4.5 2h5Z"/>
+            <path d="M14 2h5.5A2.5 2.5 0 0 1 22 4.5v15a2.5 2.5 0 0 1-2.5 2.5h-5.5"/>
+            <path d="M7 12h10"/>
+          </svg>
+          <span class="logo-text">Sentora</span>
+        </div>
+        <nav class="nav">
+          <a href="#" class="nav-link active" data-page="record">Record</a>
+          <a href="#" class="nav-link" data-page="entries">My Entries</a>
+          <a href="#" class="nav-link" data-page="insights">Insights</a>
+          <a href="#" class="nav-link" data-page="profile">Profile</a>
+        </nav>
+        <div class="user-profile">
+          <button id="themeToggle" class="theme-toggle" aria-label="Toggle theme">🌙</button>
+          <div class="profile-icon">👤</div>
+          <button id="loginOpenBtn" class="btn-secondary">Login</button>
+          <button id="logoutBtn" class="btn-secondary" style="display:none;">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="main-layout">
+      <!-- Main Content Area -->
+      <main class="main-content">
+        <!-- Record Page -->
+        <div class="page active" id="recordPage">
+          <div class="recording-section">
+            <h2 class="section-title">Record Your Thoughts</h2>
+            
+            <!-- Waveform Display -->
+            <div class="waveform-container">
+              <canvas id="waveformCanvas" class="waveform-display"></canvas>
+            </div>
+
+            <!-- Timer -->
+            <div class="timer-display">
+              <span id="timer">00:00:00</span>
+            </div>
+
+            <!-- Recording Controls -->
+            <div class="recording-controls">
+              <button id="recordBtn" class="control-btn record-btn">
+                <span class="btn-icon">●</span>
+              </button>
+              <button id="stopBtn" class="control-btn stop-btn" disabled>
+                <span class="btn-icon">■</span>
+              </button>
+              <button id="saveBtn" class="save-btn" disabled>Save</button>
+            </div>
+
+            <!-- Emotion Tag -->
+            <div class="emotion-tag" id="emotionTag">
+              <span id="emotionText">Emotion tag: <span id="currentEmotion">-</span></span>
+            </div>
+
+          <!-- Transcript & Analysis -->
+          <div class="transcription-panel">
+            <div class="transcription-main">
+              <label for="transcript">Transcript</label>
+              <textarea id="transcript" rows="6" placeholder="Live transcription will appear here..."></textarea>
+            </div>
+            <div class="analysis-panel">
+              <div class="analysis-card">
+                <label for="summary">Summary</label>
+                <textarea id="summary" rows="4" placeholder="Auto summary will populate here..."></textarea>
+              </div>
+              <div class="analysis-card">
+                <label for="emotions">Emotions</label>
+                <input id="emotions" placeholder="happy, calm, grateful" />
+                <label for="topics">Topics</label>
+                <input id="topics" placeholder="work, family, health" />
+                <div id="voiceAnalysis" class="voice-analysis-panel">
+                  <p class="voice-analysis-placeholder">Tone insights will appear here.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+            <!-- Hidden Audio Player -->
+            <audio id="player" style="display: none;"></audio>
+          </div>
+
+          <!-- Saved Entries -->
+          <div class="saved-entries-section">
+            <h3 class="entries-title">Saved Entries</h3>
+            <div id="entries" class="entries-list"></div>
+          </div>
+        </div>
+
+        <!-- My Entries Page -->
+        <div class="page" id="entriesPage">
+          <div class="page-header">
+            <h2>My Entries</h2>
+            <input id="searchInput" class="search-input" placeholder="Search entries..." />
+          </div>
+          <div id="allEntries" class="entries-list"></div>
+        </div>
+
+        <!-- Insights Page -->
+        <div class="page" id="insightsPage">
+          <div class="page-header">
+            <h2>Insights</h2>
+          </div>
+          
+          <div class="insights-grid">
+            <div class="insight-card">
+              <h3>Emotion Dashboard</h3>
+              <div class="dashboard-controls">
+                <button class="period-btn active" data-period="week">Week</button>
+                <button class="period-btn" data-period="month">Month</button>
+                <button class="period-btn" data-period="all">All Time</button>
+              </div>
+              <div class="chart-wrapper">
+                <canvas id="emotionPieChart"></canvas>
+              </div>
+            </div>
+
+            <div class="insight-card">
+              <h3>Memory Mode</h3>
+              <div class="memory-controls">
+                <button class="month-btn active" data-offset="0">This Month</button>
+                <button class="month-btn" data-offset="1">Last Month</button>
+              </div>
+              <div id="memorySummary"></div>
+            </div>
+
+            <div class="insight-card">
+              <h3>AI Insights</h3>
+              <div id="weeklyReflection" class="ai-insight"></div>
+              <div id="emotionTrend" class="ai-insight"></div>
+            </div>
+
+            <div class="insight-card">
+              <h3>Person-Topic Graph</h3>
+              <div id="personTopicGraph"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Profile Page -->
+        <div class="page" id="profilePage">
+          <div class="page-header">
+            <h2>Profile</h2>
+          </div>
+          <div class="profile-content">
+            <div class="profile-card">
+              <h3>Settings</h3>
+              <div class="setting-item">
+                <label><input type="checkbox" id="autoTranscribe" checked> Auto-transcribe</label>
+              </div>
+              <div class="setting-item">
+                <label><input type="checkbox" id="selfDestructMode"> Self-Destruct Mode</label>
+                <input type="number" id="selfDestructDays" placeholder="Amount" min="1" max="100000" style="display: none;" />
+                <select id="selfDestructUnit" style="display: none;">
+                  <option value="minutes" selected>Minutes</option>
+                  <option value="hours">Hours</option>
+                  <option value="days">Days</option>
+                </select>
+              </div>
+              <div class="setting-item">
+                <button id="voiceCommandBtn" class="btn-secondary">🎤 Voice Commands</button>
+                <div id="voiceCommandStatus" class="status-text"></div>
+              </div>
+            </div>
+            <div class="profile-card">
+              <h3>Daily Prompt</h3>
+              <p id="dailyPrompt" class="daily-prompt-text">Loading...</p>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <!-- Emotion Timeline Card -->
+        <div class="sidebar-card">
+          <h3 class="sidebar-title">Emotion Timeline</h3>
+          <div class="chart-wrapper-small">
+            <canvas id="emotionTimelineChart"></canvas>
+          </div>
+        </div>
+
+        
+
+        <!-- Quick Stats -->
+        <div class="sidebar-card">
+          <h3 class="sidebar-title">Quick Stats</h3>
+          <div id="quickStats" class="quick-stats">
+            <div class="stat-item">
+              <span class="stat-label">Total Entries</span>
+              <span class="stat-value" id="totalEntries">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">This Week</span>
+              <span class="stat-value" id="weekEntries">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Top Emotion</span>
+              <span class="stat-value" id="topEmotion">-</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <script src="/public/js/waveform.js"></script>
+    <script src="/public/js/app.js" defer></script>
+    
+    <!-- Ask Assistant Widget -->
+    <div id="assistantWidget" class="assistant-widget">
+      <div class="assistant-header">
+        <span>Ask Assistant</span>
+      </div>
+      <div class="assistant-messages" id="assistantMessages">
+        <div class="message bot">Hello! How can I assist you today?</div>
+      </div>
+      <div class="assistant-input">
+        <input type="text" id="assistantInput" placeholder="Type a question..." />
+        <button id="sendAssistantMessage">Ask</button>
+      </div>
+    </div>
+    
+    <style>
+      .assistant-widget {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 300px;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        display: flex;
+        flex-direction: column;
+        z-index: 1000;
+        overflow: hidden;
+      }
+      
+      .assistant-header {
+        background: #2563eb;
+        color: white;
+        padding: 12px 15px;
+        font-weight: 500;
+      }
+      
+      .assistant-messages {
+        padding: 15px;
+        height: 200px;
+        overflow-y: auto;
+        background: #f9fafb;
+        flex-grow: 1;
+      }
+      
+      .message {
+        margin-bottom: 10px;
+        padding: 8px 12px;
+        border-radius: 15px;
+        max-width: 80%;
+        word-wrap: break-word;
+        font-size: 14px;
+        line-height: 1.4;
+      }
+      
+      .bot {
+        background: #e5e7eb;
+        color: #111827;
+        margin-right: auto;
+        border-bottom-left-radius: 5px;
+        border-top-left-radius: 0;
+      }
+      
+      .assistant-input {
+        display: flex;
+        padding: 10px;
+        border-top: 1px solid #e5e7eb;
+        background: white;
+      }
+      
+      #assistantInput {
+        flex: 1;
+        padding: 8px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 20px;
+        margin-right: 8px;
+        font-size: 14px;
+        outline: none;
+      }
+      
+      #assistantInput:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+      }
+      
+      #sendAssistantMessage {
+        background: #2563eb;
+        color: white;
+        border: none;
+        border-radius: 20px;
+        padding: 0 15px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        transition: background 0.2s;
+      }
+      
+      #sendAssistantMessage:hover {
+        background: #1d4ed8;
+      }
+      
+      .assistant-messages::-webkit-scrollbar {
+        width: 6px;
+      }
+      
+      .assistant-messages::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 3px;
+      }
+      
+      .assistant-messages::-webkit-scrollbar-thumb {
+        background: #c1c1c1;
+        border-radius: 3px;
+      }
+      
+      .assistant-messages::-webkit-scrollbar-thumb:hover {
+        background: #a8a8a8;
+      }
+    </style>
+    
+    <script>
+      document.addEventListener('DOMContentLoaded', function() {
+        const assistantInput = document.getElementById('assistantInput');
+        const sendButton = document.getElementById('sendAssistantMessage');
+        const messagesContainer = document.getElementById('assistantMessages');
+        
+        function addMessage(sender, text) {
+          const messageDiv = document.createElement('div');
+          messageDiv.classList.add('message', sender);
+          messageDiv.textContent = text;
+          messagesContainer.appendChild(messageDiv);
+          messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+        
+        function sendMessage() {
+          const message = assistantInput.value.trim();
+          if (message === '') return;
+          
+          // Add user message
+          addMessage('user', message);
+          assistantInput.value = '';
+          
+          // Add typing indicator
+          const typingIndicator = document.createElement('div');
+          typingIndicator.classList.add('message', 'bot');
+          typingIndicator.textContent = '...';
+          messagesContainer.appendChild(typingIndicator);
+          messagesContainer.scrollTop = messagesContainer.scrollHeight;
+          
+          // Simulate response (you can replace this with actual API call)
+          setTimeout(() => {
+            messagesContainer.removeChild(typingIndicator);
+            const responses = [
+              "I'm here to help with your journaling and emotional well-being.",
+              "That's an interesting thought. Would you like to explore it further?",
+              "I understand. How does that make you feel?",
+              "Let me think about how I can assist you with that.",
+              "I'm here to listen. Tell me more."
+            ];
+            const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+            addMessage('bot', randomResponse);
+          }, 1000);
+        }
+        
+        sendButton.addEventListener('click', sendMessage);
+        assistantInput.addEventListener('keypress', function(e) {
+          if (e.key === 'Enter') {
+            sendMessage();
+          }
+        });
+      });
+    </script>
+    <div id="loginModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); align-items:center; justify-content:center;">
+      <div style="background:#fff; color:#000; padding:20px; border-radius:8px; width:320px; max-width:90%;">
+        <h3 style="margin:0 0 12px;">Login</h3>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <input id="loginEmail" type="email" placeholder="Email" style="padding:8px;" />
+          <input id="loginPassword" type="password" placeholder="Password" style="padding:8px;" />
+          <button id="loginSubmit" style="padding:10px;">Sign in</button>
+          <div id="loginStatus" style="font-size:12px; color:#444;"></div>
+        </div>
+      </div>
+    </div>
+    <script src="/public/js/waveform.js"></script>
+  </body>
+</html>
+
